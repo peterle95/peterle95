@@ -1,14 +1,16 @@
 <div align="center">
 
-<img src="./assets/hero.svg" width="100%" alt="Animated Peter Mölzer developer console" />
-
-<br />
-<br />
-<br />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/profile-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/profile-light.svg" />
+  <img src="./assets/profile-dark.svg" width="800" alt="ASCII portrait of Peter Mölzer, a software engineer in Berlin, with his toolkit and public GitHub stats." />
+</picture>
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-connect-0D1117?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/peter-moelzer/)
 [![42 alumni](https://img.shields.io/badge/-alumni-0D1117?style=flat-square&logo=42&logoColor=white)](https://42berlin.de/)
 [![GitHub](https://img.shields.io/badge/GitHub-peterle95-0D1117?style=flat-square&logo=github&logoColor=white)](https://github.com/peterle95)
+
+[**`open shellfolio →`**](https://petermoelzer-shellfolio.vercel.app/)
 
 </div>
 
