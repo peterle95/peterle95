@@ -1,4 +1,4 @@
-"""Refresh the profile SVGs and README counts (no token needed)."""
+"""Refresh both profile SVGs with `python update_profile.py` (no token needed)."""
 
 import json
 import sys
@@ -10,9 +10,7 @@ from xml.etree import ElementTree
 
 USER = "peterle95"
 API = f"https://api.github.com/users/{USER}"
-ROOT = Path(__file__).resolve().parent
-STATS_START = "<!-- github-stats:start -->"
-STATS_END = "<!-- github-stats:end -->"
+ASSETS = Path(__file__).resolve().parent / "assets"
 
 # Adapted from Shellfolio's src/components/shellfolio/terminal/TerminalWelcome.tsx.
 PORTRAIT = """\
@@ -74,14 +72,14 @@ def fetch_stats():
     return {key: count(user, key) for key in ("public_repos", "followers")}
 
 
-def render(theme):
+def render(theme, stats):
     bg, border, fg, muted, portrait, prompt, accent = PALETTES[theme]
     lines = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="336" viewBox="0 0 800 336" '
         'role="img" aria-labelledby="title desc" xml:space="preserve" '
         'font-family="Consolas, Menlo, monospace" font-size="15">',
         '  <title id="title">Peter Mölzer | GitHub profile</title>',
-        '  <desc id="desc">Shellfolio ASCII portrait, software engineering background, and toolkit.</desc>',
+        '  <desc id="desc">Shellfolio ASCII portrait, software engineering profile, and public GitHub stats.</desc>',
         f'  <rect x="0.5" y="0.5" width="799" height="335" rx="12" fill="{bg}" stroke="{border}"/>',
         f'  <path d="M354 24v288" stroke="{border}"/>',
         f'  <g fill="{portrait}" aria-hidden="true" style="white-space: pre">',
@@ -93,7 +91,7 @@ def render(theme):
         lines.append(f'    <text x="{x}" y="{47 + i * 14}">{escape(glyphs)}</text>')
     lines.append('  </g>')
     lines.append(
-        f'  <text x="380" y="63" fill="{prompt}" font-weight="bold">'
+        f'  <text x="380" y="39" fill="{prompt}" font-weight="bold">'
         f'{USER}@github:~$ <tspan fill="{accent}">whoami</tspan></text>'
     )
 
@@ -105,34 +103,24 @@ def render(theme):
         )
 
     for i, (label, value) in enumerate(PROFILE):
-        row(102 + i * 28, label, value)
+        row(72 + i * 21, label, value)
+    lines.append(f'  <text x="380" y="240" fill="{prompt}" font-weight="bold">── GitHub Stats</text>')
+    lines.append(f'  <path d="M529 235h241" stroke="{border}"/>')
+    row(270, "Public repos", f"{stats['public_repos']:,}")
+    row(295, "Followers", f"{stats['followers']:,}")
     return "\n".join([*lines, "</svg>", ""])
 
 
-def update_stats_block(readme, stats):
-    before, _, block = readme.partition(STATS_START)
-    _, end, after = block.partition(STATS_END)
-    if not end or readme.count(STATS_START) != 1 or readme.count(STATS_END) != 1:
-        raise ValueError("Expected one GitHub stats block in README.md")
-    repos, followers = stats["public_repos"], stats["followers"]
-    repo_label = "repository" if repos == 1 else "repositories"
-    follower_label = "follower" if followers == 1 else "followers"
-    counts = f"**{repos:,}** public {repo_label} · **{followers:,}** {follower_label}"
-    return f"{before}{STATS_START}\n{counts}\n{STATS_END}{after}"
-
-
-def update_profiles(root=ROOT):
-    readme = root / "README.md"
-    updated_readme = update_stats_block(readme.read_text(encoding="utf-8"), fetch_stats())
-    outputs = {root / "assets" / f"profile-{theme}.svg": render(theme) for theme in PALETTES}
+def update_profiles(directory=ASSETS):
+    stats = fetch_stats()
+    outputs = {f"profile-{theme}.svg": render(theme, stats) for theme in PALETTES}
     for svg in outputs.values():
         ElementTree.fromstring(svg)
-    outputs[readme] = updated_readme
-    with TemporaryDirectory(dir=root) as temp:
-        for path, content in outputs.items():
-            (Path(temp) / path.name).write_text(content, encoding="utf-8", newline="\n")
-        for path in outputs:
-            (Path(temp) / path.name).replace(path)
+    with TemporaryDirectory(dir=directory) as temp:
+        for name, svg in outputs.items():
+            (Path(temp) / name).write_text(svg, encoding="utf-8", newline="\n")
+        for name in outputs:
+            (Path(temp) / name).replace(directory / name)
 
 
 if __name__ == "__main__":

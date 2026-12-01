@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/profile-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="./assets/profile-light.svg" />
-  <img src="./assets/profile-dark.svg" width="800" alt="ASCII portrait of Peter Mölzer, a software engineer in Berlin, with his background and toolkit." />
+  <img src="./assets/profile-dark.svg" width="800" alt="ASCII portrait of Peter Mölzer, a software engineer in Berlin, with his background, toolkit, and public GitHub stats." />
 </picture>
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-connect-0D1117?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/peter-moelzer/)
@@ -26,11 +26,7 @@ GitHub READMEs cannot execute arbitrary JavaScript, so I prefer **real GitHub-na
 
 ---
 
-## GitHub stats & contributions
-
-<!-- github-stats:start -->
-**36** public repositories · **1** follower
-<!-- github-stats:end -->
+## GitHub contributions
 
 ### Open source
 
