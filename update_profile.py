@@ -1,18 +1,18 @@
-"""Refresh both profile SVGs with `python update_profile.py` (no token needed)."""
+"""Refresh the profile SVGs and README counts (no token needed)."""
 
 import json
-import re
 import sys
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
 USER = "peterle95"
 API = f"https://api.github.com/users/{USER}"
-ASSETS = Path(__file__).resolve().parent / "assets"
+ROOT = Path(__file__).resolve().parent
+STATS_START = "<!-- github-stats:start -->"
+STATS_END = "<!-- github-stats:end -->"
 
 # Adapted from Shellfolio's src/components/shellfolio/terminal/TerminalWelcome.tsx.
 PORTRAIT = """\
@@ -59,7 +59,7 @@ def fetch_json(url):
         "User-Agent": f"{USER}-profile",
     })
     with urlopen(request, timeout=15) as response:
-        return json.load(response), response.headers.get("Link", "")
+        return json.load(response)
 
 
 def count(payload, key):
@@ -70,37 +70,18 @@ def count(payload, key):
 
 
 def fetch_stats():
-    user, _ = fetch_json(API)
-    stats = {"public_repos": count(user, "public_repos"), "followers": count(user, "followers")}
-    stars = 0
-    url = f"{API}/repos?type=owner&per_page=100"
-    seen = set()
-    while url:
-        parts = urlsplit(url)
-        if (parts.scheme, parts.netloc) != ("https", "api.github.com") or url in seen:
-            raise ValueError("Invalid GitHub pagination link")
-        seen.add(url)
-        repos, links = fetch_json(url)
-        if not isinstance(repos, list):
-            raise ValueError("Expected a list of public repositories")
-        for repo in repos:
-            if repo["private"] is not False or type(repo["fork"]) is not bool:
-                raise ValueError("Invalid public repository data")
-            if not repo["fork"]:
-                stars += count(repo, "stargazers_count")
-        next_page = re.search(r'<([^>]+)>;\s*rel="next"', links)
-        url = next_page[1] if next_page else None
-    return {**stats, "stars": stars}
+    user = fetch_json(API)
+    return {key: count(user, key) for key in ("public_repos", "followers")}
 
 
-def render(theme, stats):
+def render(theme):
     bg, border, fg, muted, portrait, prompt, accent = PALETTES[theme]
     lines = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="336" viewBox="0 0 800 336" '
         'role="img" aria-labelledby="title desc" xml:space="preserve" '
         'font-family="Consolas, Menlo, monospace" font-size="15">',
         '  <title id="title">Peter Mölzer | GitHub profile</title>',
-        '  <desc id="desc">Shellfolio ASCII portrait, software engineering profile, and public GitHub stats.</desc>',
+        '  <desc id="desc">Shellfolio ASCII portrait, software engineering background, and toolkit.</desc>',
         f'  <rect x="0.5" y="0.5" width="799" height="335" rx="12" fill="{bg}" stroke="{border}"/>',
         f'  <path d="M354 24v288" stroke="{border}"/>',
         f'  <g fill="{portrait}" aria-hidden="true" style="white-space: pre">',
@@ -112,7 +93,7 @@ def render(theme, stats):
         lines.append(f'    <text x="{x}" y="{47 + i * 14}">{escape(glyphs)}</text>')
     lines.append('  </g>')
     lines.append(
-        f'  <text x="380" y="39" fill="{prompt}" font-weight="bold">'
+        f'  <text x="380" y="63" fill="{prompt}" font-weight="bold">'
         f'{USER}@github:~$ <tspan fill="{accent}">whoami</tspan></text>'
     )
 
@@ -124,30 +105,38 @@ def render(theme, stats):
         )
 
     for i, (label, value) in enumerate(PROFILE):
-        row(72 + i * 21, label, value)
-    lines.append(f'  <text x="380" y="234" fill="{prompt}" font-weight="bold">── Public GitHub</text>')
-    lines.append(f'  <path d="M534 229h236" stroke="{border}"/>')
-    for i, (label, key) in enumerate((
-        ("Public repos", "public_repos"), ("Stars", "stars"), ("Followers", "followers"),
-    )):
-        row(262 + i * 22, label, f"{stats[key]:,}")
+        row(102 + i * 28, label, value)
     return "\n".join([*lines, "</svg>", ""])
 
 
-def update_profiles(directory=ASSETS):
-    stats = fetch_stats()
-    outputs = {f"profile-{theme}.svg": render(theme, stats) for theme in PALETTES}
+def update_stats_block(readme, stats):
+    before, _, block = readme.partition(STATS_START)
+    _, end, after = block.partition(STATS_END)
+    if not end or readme.count(STATS_START) != 1 or readme.count(STATS_END) != 1:
+        raise ValueError("Expected one GitHub stats block in README.md")
+    repos, followers = stats["public_repos"], stats["followers"]
+    repo_label = "repository" if repos == 1 else "repositories"
+    follower_label = "follower" if followers == 1 else "followers"
+    counts = f"**{repos:,}** public {repo_label} · **{followers:,}** {follower_label}"
+    return f"{before}{STATS_START}\n{counts}\n{STATS_END}{after}"
+
+
+def update_profiles(root=ROOT):
+    readme = root / "README.md"
+    updated_readme = update_stats_block(readme.read_text(encoding="utf-8"), fetch_stats())
+    outputs = {root / "assets" / f"profile-{theme}.svg": render(theme) for theme in PALETTES}
     for svg in outputs.values():
         ElementTree.fromstring(svg)
-    with TemporaryDirectory(dir=directory) as temp:
-        for name, svg in outputs.items():
-            (Path(temp) / name).write_text(svg, encoding="utf-8", newline="\n")
-        for name in outputs:
-            (Path(temp) / name).replace(directory / name)
+    outputs[readme] = updated_readme
+    with TemporaryDirectory(dir=root) as temp:
+        for path, content in outputs.items():
+            (Path(temp) / path.name).write_text(content, encoding="utf-8", newline="\n")
+        for path in outputs:
+            (Path(temp) / path.name).replace(path)
 
 
 if __name__ == "__main__":
     try:
         update_profiles()
     except (OSError, ValueError, TypeError, KeyError, ElementTree.ParseError) as error:
-        sys.exit(f"Could not refresh profile SVGs: {error}")
+        sys.exit(f"Could not refresh profile: {error}")

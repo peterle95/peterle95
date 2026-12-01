@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/profile-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="./assets/profile-light.svg" />
-  <img src="./assets/profile-dark.svg" width="800" alt="ASCII portrait of Peter Mölzer, a software engineer in Berlin, with his toolkit and public GitHub stats." />
+  <img src="./assets/profile-dark.svg" width="800" alt="ASCII portrait of Peter Mölzer, a software engineer in Berlin, with his background and toolkit." />
 </picture>
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-connect-0D1117?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/peter-moelzer/)
@@ -183,6 +183,7 @@ GitHub READMEs cannot execute arbitrary JavaScript, so I prefer **real GitHub-na
 
 ---
 
+```text
 ┌─────────────────────────────────────────────────────────┐
 │  status: open to interesting software opportunities     │
 │  location: Berlin                                       │
@@ -193,4 +194,19 @@ GitHub READMEs cannot execute arbitrary JavaScript, so I prefer **real GitHub-na
 
 **[`linkedin`](https://www.linkedin.com/in/peter-moelzer/)** · **[`github`](https://github.com/peterle95)**
 
-</div>
+---
+
+## GitHub stats & contributions
+
+<!-- github-stats:start -->
+**36** public repositories · **1** follower
+<!-- github-stats:end -->
+
+### Open source
+
+- [**FreiFahren**](https://github.com/FreiFahren/FreiFahren) — Opened a [pull request to filter Berlin transit map lines by transport mode](https://github.com/FreiFahren/FreiFahren/pull/1082).
+
+### 42 Berlin team projects
+
+- [**Space Supremacy**](https://github.com/transcendence42spacewars/transcendence) — Contributed [WebSocket chat](https://github.com/transcendence42spacewars/transcendence/pull/12) and the [production deployment setup](https://github.com/transcendence42spacewars/transcendence/pull/26).
+- [**Minishell**](https://github.com/izza-mus/42_minishell) — Worked on [shell redirections](https://github.com/izza-mus/42_minishell/pull/24) and [error handling](https://github.com/izza-mus/42_minishell/pull/26).

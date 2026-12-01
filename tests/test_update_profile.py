@@ -6,13 +6,8 @@ from xml.etree import ElementTree
 
 import update_profile as profile
 
-STATS = {"public_repos": 12, "stars": 34, "followers": 56}
-NEXT = f"{profile.API}/repos?type=owner&per_page=100&page=2"
-PAGES = (
-    (STATS, ""),
-    ([{"private": False, "fork": False, "stargazers_count": 8},
-      {"private": False, "fork": True, "stargazers_count": 999}], f'<{NEXT}>; rel="next"'),
-)
+STATS = {"public_repos": 12, "followers": 1}
+README = f"Profile\n{profile.STATS_START}\nOld counts\n{profile.STATS_END}\n- [FreiFahren](https://github.com/FreiFahren/FreiFahren)\n"
 
 
 class ProfileTest(unittest.TestCase):
@@ -21,9 +16,9 @@ class ProfileTest(unittest.TestCase):
             return ["".join(el.itertext()) for el in root.findall(".//{*}text")]
 
         with patch.object(profile, "PROFILE", (*profile.PROFILE, ("Example", "A & B < C"))):
-            dark = profile.render("dark", STATS)
-            self.assertEqual(dark, profile.render("dark", STATS))
-            light = profile.render("light", STATS)
+            dark = profile.render("dark")
+            self.assertEqual(dark, profile.render("dark"))
+            light = profile.render("light")
         self.assertNotEqual(dark, light)
         dark_svg, light_svg = map(ElementTree.fromstring, (dark, light))
         self.assertEqual(dark_svg.get("viewBox"), light_svg.get("viewBox"))
@@ -33,21 +28,33 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(restored, profile.PORTRAIT.splitlines())
         self.assertIn("A & B < C", " ".join(contents(dark_svg)))
         self.assertIn("Peter Mölzer", " ".join(contents(dark_svg)))
+        self.assertNotIn("Public GitHub", dark)
+        self.assertNotIn("Stars", dark)
 
     @patch.object(profile, "fetch_json")
-    def test_paginates_and_excludes_forks(self, fetch):
-        fetch.side_effect = (*PAGES, ([{"private": False, "fork": False, "stargazers_count": 26}], ""))
+    def test_fetches_only_public_profile_counts(self, fetch):
+        fetch.return_value = {**STATS, "public_gists": 99}
         self.assertEqual(profile.fetch_stats(), STATS)
-        fetch.assert_called_with(NEXT)
+        fetch.assert_called_once_with(profile.API)
+
+    def test_updates_counts_without_touching_contributions(self):
+        self.assertEqual(
+            profile.update_stats_block(README, STATS),
+            README.replace("Old counts", "**12** public repositories · **1** follower"),
+        )
+        with self.assertRaises(ValueError):
+            profile.update_stats_block(README + README, STATS)
 
     @patch.object(profile, "fetch_json")
-    def test_failed_page_leaves_both_assets_unchanged(self, fetch):
-        fetch.side_effect = (*PAGES, TimeoutError("GitHub timed out"))
+    def test_failed_fetch_leaves_readme_and_assets_unchanged(self, fetch):
+        fetch.side_effect = TimeoutError("GitHub timed out")
         with TemporaryDirectory() as temp:
-            directory = Path(temp)
-            files = [directory / f"profile-{theme}.svg" for theme in profile.PALETTES]
-            for path in files:
-                path.write_bytes(b"last good SVG")
+            root = Path(temp)
+            (root / "assets").mkdir()
+            files = {root / "assets" / f"profile-{theme}.svg": b"last good SVG" for theme in profile.PALETTES}
+            files[root / "README.md"] = README.encode("utf-8")
+            for path, content in files.items():
+                path.write_bytes(content)
             with self.assertRaises(TimeoutError):
-                profile.update_profiles(directory)
-            self.assertEqual([path.read_bytes() for path in files], [b"last good SVG"] * 2)
+                profile.update_profiles(root)
+            self.assertEqual({path: path.read_bytes() for path in files}, files)
